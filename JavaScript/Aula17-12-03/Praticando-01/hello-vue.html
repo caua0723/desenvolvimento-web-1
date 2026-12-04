@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hello World Vue</title>
+  <!-- como na aula: vue.global.js baixado e salvo na mesma pasta (alternativa via CDN: https://unpkg.com/vue@3/dist/vue.global.js) -->
+  <script src="vue.global.js"></script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    const helloVue = {
+      // Templates: todo o conteúdo do "div app" agora fica aqui (atenção às crases)
+      template: `
+        <h1>{{ message }}</h1>
+
+        <p>Contador de cliques: <b>{{ count }}</b></p>
+
+        <p>
+          <button @click="somar">Somar</button>
+          <button @click="subtrair">Subtrair</button>
+        </p>
+
+        <!-- v-model: two-way data binding -->
+        <div>
+          <input type="text" v-model="meuTexto" placeholder="Digite algo aqui">
+        </div>
+        <p style="font-size: 2.5em;">{{ meuTexto }}</p>
+
+        <!-- v-show: aparece só se o texto digitado for "Cauã" (troque foto.png por qualquer imagem) -->
+        <div v-show="meuTexto == 'Cauã'">
+          <img width="120" src="foto-caua.jfif" alt="Foto">
+        </div>
+
+        <!-- v-bind (forma abreviada ":") + data-binding -->
+        <div>
+          <input type="url" v-model="meuLink" placeholder="Informe uma URL">
+        </div>
+        <p>
+          <a v-bind:href="meuLink" target="_blank">{{ meuLink }}</a>
+        </p>
+
+        <!-- v-for com índice: (value, key) -->
+        <div>
+          <h3>Linguagens</h3>
+          <ul>
+            <li v-for="(value, key) in linguagens">
+              [{{ key }}] - {{ value.nome }} (<i>{{ value.tipo }}</i>)
+            </li>
+          </ul>
+        </div>
+      `,
+
+      // Dados: objeto data()
+      data() {
+        return {
+          message: 'Hello World Vue!',
+          count: 0,
+          meuTexto: null,
+          meuLink: null,
+          linguagens: [
+            { nome: 'HTML', tipo: 'front-end' },
+            { nome: 'CSS', tipo: 'front-end' },
+            { nome: 'JavaScript', tipo: 'front-end' },
+            { nome: 'JavaScript', tipo: 'back-end' },
+            { nome: 'PHP', tipo: 'back-end' },
+            { nome: 'Python', tipo: 'back-end' }
+          ]
+        }
+      },
+
+      // Métodos
+      methods: {
+        somar() {
+          this.count++
+        },
+        subtrair() {
+          this.count--
+        }
+      }
+    }
+
+    Vue.createApp(helloVue).mount('#app')
+  </script>
+</body>
+</html>

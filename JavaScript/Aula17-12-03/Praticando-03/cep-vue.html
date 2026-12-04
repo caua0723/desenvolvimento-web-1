@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastro com CEP - Vue</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="bg-light">
+
+  <div id="app" class="container py-4" style="max-width: 720px;">
+    <h3 class="mb-4">Cadastro</h3>
+
+    <!-- @submit.prevent: o formulário nunca é enviado nem recarrega a página -->
+    <form @submit.prevent="cadastrar">
+      <div class="row g-3">
+
+        <div class="col-md-6">
+          <label class="form-label">Nome</label>
+          <input v-model="nome" ref="nome" class="form-control">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">E-mail</label>
+          <input v-model="email" type="email" class="form-control">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">CEP</label>
+          <input v-model="cep" class="form-control" placeholder="00000-000"
+                 maxlength="9"
+                 @change="buscarCep"
+                 @keydown.enter.prevent="buscarCep"
+                 @input="buscaAutomatica">
+          <!-- espera, erro e sucesso (v-if) logo abaixo do CEP -->
+          <small v-if="buscando" class="text-secondary">Buscando...</small>
+          <small v-else-if="mensagem && erro" class="text-danger">{{ mensagem }}</small>
+          <small v-else-if="mensagem" class="text-success">{{ mensagem }}</small>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label">Rua</label>
+          <input v-model="rua" class="form-control" :disabled="!liberado">
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label">Número</label>
+          <input v-model="numero" ref="numero" class="form-control">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Bairro</label>
+          <input v-model="bairro" class="form-control" :disabled="!liberado">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Cidade</label>
+          <input v-model="cidade" class="form-control" :disabled="!liberado">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">UF</label>
+          <input v-model="uf" class="form-control" :disabled="!liberado">
+        </div>
+
+      </div>
+
+      <button type="submit" class="btn btn-success btn-sm mt-3">Cadastrar</button>
+    </form>
+  </div>
+
+  <script>
+    const app = {
+      data() {
+        return {
+          nome: '',
+          email: '',
+          cep: '',
+          rua: '',
+          numero: '',
+          bairro: '',
+          cidade: '',
+          uf: '',
+          liberado: false,    // controla o :disabled dos 4 campos de endereço
+          buscando: false,    // controla o "Buscando..."
+          erro: false,        // mensagem é de erro ou de sucesso?
+          mensagem: '',
+          ultimoCep: ''       // desafio: evita buscar o mesmo CEP duas vezes
+        }
+      },
+
+      // autofocus não funciona com Vue, então usamos ref + mounted()
+      mounted() {
+        this.$refs.nome.focus()
+      },
+
+      methods: {
+        // Em qualquer erro: limpa, desabilita e mostra mensagem na página
+        mostrarErro(texto) {
+          this.rua = ''
+          this.bairro = ''
+          this.cidade = ''
+          this.uf = ''
+          this.liberado = false
+          this.erro = true
+          this.mensagem = texto
+        },
+
+        // Desafio: assim que o CEP tiver 8 dígitos, busca sozinho
+        buscaAutomatica() {
+          const cep = this.cep.replace(/\D/g, '')
+          if (cep.length === 8) {
+            this.buscarCep()
+          }
+        },
+
+        async buscarCep() {
+          // só os números: "15503-110" vira "15503110"
+          const cep = this.cep.replace(/\D/g, '')
+
+          if (cep.length !== 8) {
+            this.ultimoCep = ''
+            this.mostrarErro('O CEP deve ter 8 dígitos.')
+            return
+          }
+
+          // não busca duas vezes o mesmo CEP (@input + @change + Enter)
+          if (cep === this.ultimoCep) {
+            return
+          }
+          this.ultimoCep = cep
+
+          this.buscando = true
+          this.mensagem = ''
+
+          try {
+            const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`)
+            const dados = await resposta.json()
+
+            // pegadinha do ViaCEP: CEP inexistente volta {"erro": true}
+            if (dados.erro) {
+              this.ultimoCep = ''
+              this.mostrarErro('CEP não encontrado.')
+              return
+            }
+
+            this.rua = dados.logradouro
+            this.bairro = dados.bairro
+            this.cidade = dados.localidade
+            this.uf = dados.uf
+            this.liberado = true
+            this.erro = false
+            this.mensagem = 'Endereço encontrado!'
+            this.numero = ''
+
+            // espera o Vue habilitar/atualizar os campos e só então foca o número
+            await this.$nextTick()
+            this.$refs.numero.focus()
+          } catch (e) {
+            // fetch lança exceção quando não há conexão
+            this.ultimoCep = ''
+            this.mostrarErro('Erro de conexão. Tente novamente.')
+          } finally {
+            this.buscando = false
+          }
+        },
+
+        cadastrar() {
+          // o enunciado não pede envio; aqui só confirmamos no console
+          console.log('Cadastro:', {
+            nome: this.nome, email: this.email, cep: this.cep,
+            rua: this.rua, numero: this.numero, bairro: this.bairro,
+            cidade: this.cidade, uf: this.uf
+          })
+        }
+      }
+    }
+
+    Vue.createApp(app).mount('#app')
+  </script>
+</body>
+</html>
